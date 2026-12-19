@@ -42,10 +42,7 @@ public class BlueShootParkAuto extends OpMode {
 
     private Command autoRoutine() {
         return sequential(
-                feeder.feedForwardAuto(),
-                waitMs(100),
-                shooter.stopMotorAuto(),
-                feeder.stopMotorAuto(),
+                shooter.outtakeAuto(1600),
                 follow(follower, path1())
         );
     }
@@ -64,8 +61,8 @@ public class BlueShootParkAuto extends OpMode {
     @Override
     public void start() {
         schedule(
-                shooter.outtakeAuto,
-                autoRoutine());
+                autoRoutine()
+        );
     }
 
     @Override

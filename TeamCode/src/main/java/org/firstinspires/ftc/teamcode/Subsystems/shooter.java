@@ -10,11 +10,11 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.teamcode.Util.PIDController;
 
 public class shooter {
-    public final double shootkp = 0.1;
+    public static final double shootkp = 0.1;
     public final double disShootRpm = 1550;
-    private final PIDController outtakePID = new PIDController(shootkp);
-    private final DcMotorEx ShooterMotor;
-    private final Servo BlockerServo;
+    private static final PIDController outtakePID = new PIDController(shootkp);
+    private static DcMotorEx ShooterMotor;
+    private static Servo BlockerServo;
     private final double power = 1;
     private final double ticksPer = 28;
 
@@ -29,23 +29,11 @@ public class shooter {
         ShooterMotor.setPower(pow);
     }
 
-    public Command stopMotorAuto() {
-        runMotor(0);
-        BlockerServo.setPosition(0.5);
-        return null;
-    }
 
     public void stopMotor() {
         runMotor(0);
         BlockerServo.setPosition(0.5);
     }
-
-    public Command outtakeAuto = Command.build()
-                    .setExecute(() -> {
-        runMotor(outtakePID.calculate(disShootRpm, getRPM()));
-        openBlocker();
-                    })
-            .setDone(() -> disShootRpm - getRPM() > 10);
 
     public void outtake(){
         runMotor(outtakePID.calculate(disShootRpm, getRPM()));
@@ -62,5 +50,15 @@ public class shooter {
 
     public double getRPM(){
         return Math.abs((ShooterMotor.getVelocity()/ticksPer) * 60);
+    }
+
+    public static Command outtakeAuto(double target){
+        return Command.build()
+                .setStart(() -> BlockerServo.setPosition(1))
+                .setExecute(() -> ShooterMotor.setPower(outtakePID.calculate(target, ShooterMotor.getVelocity()/28) * 60))
+                .setDone(() -> target - (ShooterMotor.getVelocity()/28) * 60 < 10)
+                .setEnd(endCondition -> ShooterMotor.setPower(0))
+                .setEnd(endCondition -> BlockerServo.setPosition(0.5))
+                .requiring(ShooterMotor, BlockerServo);
     }
 }
